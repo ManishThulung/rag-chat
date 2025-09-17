@@ -1,7 +1,10 @@
-import React from "react";
+import { ChatInterface } from "@/components/chat/chat-interface";
+import { isCollectionExist } from "@/data-access/indexing";
 
-const page = () => {
-  return <div>this is my private page</div>;
+const page = async () => {
+  const data = await isCollectionExist();
+
+  return <ChatInterface indexingExist={data.exists} />;
 };
 
 export default page;

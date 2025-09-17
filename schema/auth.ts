@@ -35,7 +35,7 @@ export const registrationSchema = z.object({
 export type RegistrationData = z.infer<typeof registrationSchema>;
 
 export const loginSchema = z.object({
-  email: z.email(),
+  email: z.string(),
   password: z.string().min(8, {
     message: "Invalid password",
   }),
