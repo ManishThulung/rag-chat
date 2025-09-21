@@ -5,14 +5,23 @@ import { embeddings } from "@/lib/embedding";
 import { PDFLoader } from "@langchain/community/document_loaders/fs/pdf";
 import { QdrantVectorStore } from "@langchain/qdrant";
 import { QdrantClient } from "@qdrant/js-client-rest";
+import { PuppeteerWebBaseLoader } from "@langchain/community/document_loaders/web/puppeteer";
 
 export const isCollectionExist = async () => {
   const client = new QdrantClient({ host: "localhost", port: 6333 });
   return await client.collectionExists("chat-collection");
 };
 
-export const pdfIndexer = async (pdf: Blob) => {
-  const loader = new PDFLoader(pdf);
+export const pdfIndexer = async (payload: Blob | string) => {
+  let loader;
+  if (payload instanceof Blob) {
+    loader = new PDFLoader(payload);
+  } else {
+    loader = new PuppeteerWebBaseLoader(payload, {
+      // required params = ...
+      // optional params = ...
+    });
+  }
   const docs = await loader.load();
 
   const vectorStore = await QdrantVectorStore.fromDocuments(docs, embeddings, {
