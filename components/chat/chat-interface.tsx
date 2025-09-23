@@ -9,7 +9,7 @@ import { useState } from "react";
 import { PdfUploader } from "./pdf-uploader";
 import { pdfRetrieval } from "@/data-access/retrieval";
 import AIResponse from "./response-parser";
-import { Chat, ChatHistory, ChatSender } from "@prisma/client";
+import { ChatHistory, ChatSender } from "@prisma/client";
 
 export interface IIndexing {
   loading: boolean;
