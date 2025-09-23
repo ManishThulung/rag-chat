@@ -9,32 +9,55 @@ import React, { FocusEvent, useRef, useState } from "react";
 import { IIndexing } from "./chat-interface";
 import { Label } from "../ui/label";
 import { Textarea } from "../ui/textarea";
+import { ChatHistory } from "@prisma/client";
 
 interface IProps {
   setIndexing: React.Dispatch<React.SetStateAction<IIndexing>>;
   setUploadedFile: React.Dispatch<React.SetStateAction<File | null>>;
   uploadedFile: File | null;
+  setMessages: React.Dispatch<React.SetStateAction<ChatHistory[]>>;
 }
 
 export const PdfUploader = ({
   setIndexing,
   setUploadedFile,
   uploadedFile,
+  setMessages,
 }: IProps) => {
   const [link, setLink] = useState<string | undefined>(undefined);
   const [isDragOver, setIsDragOver] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   const handleFileUpload = async (file: File) => {
+    apiCall(file);
+  };
+
+  const handleInputBlur = async (
+    event: FocusEvent<HTMLInputElement | HTMLTextAreaElement>
+  ) => {
+    const value = event.target.value;
+    if (value.length > 5) {
+      apiCall(value);
+    }
+  };
+
+  const apiCall = async (value: File | string) => {
     let res: any;
     setIndexing((prev) => ({ ...prev, loading: true }));
-    if (file.type === "application/pdf") {
-      const blob = new Blob([file], { type: "application/pdf" });
-      res = await pdfIndexer(blob);
-      if (res.success) {
-        setUploadedFile(file);
+
+    if (value instanceof File) {
+      if (value.type === "application/pdf") {
+        const blob = new Blob([value], { type: "application/pdf" });
+        res = await pdfIndexer(blob);
+        if (res.success) {
+          setUploadedFile(value);
+        }
       }
+    } else {
+      res = await pdfIndexer(value);
     }
+    setMessages((prev) => [...prev, res.data]);
+
     setIndexing({ success: res.success, loading: false });
   };
 
@@ -69,20 +92,6 @@ export const PdfUploader = ({
     // setMessages([]);
   };
 
-  const handleInputBlur = async (
-    event: FocusEvent<HTMLInputElement | HTMLTextAreaElement>
-  ) => {
-    const value = event.target.value;
-    if (value.length > 5) {
-      let res: any;
-      setIndexing((prev) => ({ ...prev, loading: true }));
-      res = await pdfIndexer(value);
-      // if (res.success) {
-      //   setUploadedFile(value);
-      // }
-      setIndexing({ success: res.success, loading: false });
-    }
-  };
   return (
     <div className="w-full md:w-[30%] p-4 border-r border-border">
       <Card className="h-full bg-card">

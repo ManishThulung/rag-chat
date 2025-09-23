@@ -9,12 +9,7 @@ import { useState } from "react";
 import { PdfUploader } from "./pdf-uploader";
 import { pdfRetrieval } from "@/data-access/retrieval";
 import AIResponse from "./response-parser";
-
-export interface IMessage {
-  id: string;
-  content: string;
-  sender: string;
-}
+import { Chat, ChatHistory, ChatSender } from "@prisma/client";
 
 export interface IIndexing {
   loading: boolean;
@@ -22,17 +17,19 @@ export interface IIndexing {
 }
 interface IProps {
   indexingExist: boolean;
+  history: ChatHistory[];
 }
 
-export function ChatInterface({ indexingExist }: IProps) {
+export function ChatInterface({ indexingExist, history }: IProps) {
   const [uploadedFile, setUploadedFile] = useState<File | null>(null);
-  const [messages, setMessages] = useState<IMessage[]>([
-    {
-      id: (Date.now() + 1).toString(),
-      content: "inputValue",
-      sender: "user",
-    },
-  ]);
+  // const [messages, setMessages] = useState<IMessage[]>([
+  //   {
+  //     id: (Date.now() + 1).toString(),
+  //     content: "inputValue",
+  //     sender: "user",
+  //   },
+  // ]);
+  const [messages, setMessages] = useState<ChatHistory[]>(history);
   const [inputValue, setInputValue] = useState("");
   const [loading, setLoading] = useState<boolean>(false);
   const [indexing, setIndexing] = useState<IIndexing>({
@@ -50,12 +47,14 @@ export function ChatInterface({ indexingExist }: IProps) {
       {
         id: (Date.now() + 1).toString(),
         content: inputValue,
-        sender: "user",
+        sender: ChatSender.USER,
+        createdAt: new Date(),
+        chatId: history[0].chatId,
       },
     ]);
 
     try {
-      const res = await pdfRetrieval(inputValue);
+      const res = await pdfRetrieval(inputValue, history[0].chatId);
       setMessages((prev) => [...prev, res.data]);
     } catch (error) {
       console.log(error);
@@ -75,7 +74,7 @@ export function ChatInterface({ indexingExist }: IProps) {
     <div className="flex h-screen bg-background">
       {/* Left Panel - PDF Upload */}
       <PdfUploader
-        // setMessages={setMessages}
+        setMessages={setMessages}
         // setUploaderLoading={setUploaderLoading}
         uploadedFile={uploadedFile}
         setUploadedFile={setUploadedFile}
@@ -123,7 +122,7 @@ export function ChatInterface({ indexingExist }: IProps) {
                         key={message.id}
                         className={cn(
                           "flex",
-                          message.sender === "ai"
+                          message.sender === ChatSender.AI
                             ? "justify-start mb-10"
                             : "justify-end"
                         )}
@@ -131,7 +130,7 @@ export function ChatInterface({ indexingExist }: IProps) {
                         <div
                           className={cn(
                             "max-w-[80%] rounded-xl px-4 py-3 shadow-sm",
-                            message.sender === "user"
+                            message.sender === ChatSender.USER
                               ? "bg-accent text-accent-foreground"
                               : "bg-card text-card-foreground border border-border"
                           )}

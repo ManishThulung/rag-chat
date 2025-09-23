@@ -4,7 +4,9 @@ import { isCollectionExist } from "@/data-access/indexing";
 const page = async () => {
   const data = await isCollectionExist();
 
-  return <ChatInterface indexingExist={data.exists} />;
+  return (
+    <ChatInterface indexingExist={data.success} history={data.data ?? []} />
+  );
 };
 
 export default page;
