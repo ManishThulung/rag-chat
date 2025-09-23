@@ -1,8 +1,8 @@
 "use server";
 import "server-only";
 
-import { embeddings } from "@/lib/embedding";
-import { openAIClient } from "@/lib/openai";
+import { embeddings } from "@/lib/connection/embedding";
+import { openAIClient } from "@/lib/connection/openai";
 import { QdrantVectorStore } from "@langchain/qdrant";
 import { ChatCompletionMessageParam } from "openai/resources/index.mjs";
 import { getServerSession } from "next-auth";
@@ -10,6 +10,7 @@ import { authOptions } from "@/lib/auth/next-auth";
 import { redirect } from "next/navigation";
 import { prisma } from "@/prisma/db";
 import { ChatSender } from "@prisma/client";
+import { clientQdrant } from "@/lib/connection/qdrant";
 
 export const pdfRetrieval = async (query: string, chatId: string) => {
   const session = await getServerSession(authOptions);
@@ -42,7 +43,7 @@ export const pdfRetrieval = async (query: string, chatId: string) => {
   const vectorStore = await QdrantVectorStore.fromExistingCollection(
     embeddings,
     {
-      url: "http://localhost:6333",
+      client: clientQdrant,
       collectionName: `chat-collection-${session.user.id}`,
     }
   );

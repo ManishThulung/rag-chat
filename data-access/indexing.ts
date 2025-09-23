@@ -1,23 +1,22 @@
 "use server";
 import "server-only";
 
-import { embeddings } from "@/lib/embedding";
-import { PDFLoader } from "@langchain/community/document_loaders/fs/pdf";
-import { QdrantVectorStore } from "@langchain/qdrant";
-import { QdrantClient } from "@qdrant/js-client-rest";
-import { PuppeteerWebBaseLoader } from "@langchain/community/document_loaders/web/puppeteer";
-import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth/next-auth";
-import { redirect } from "next/navigation";
+import { embeddings } from "@/lib/connection/embedding";
+import { clientQdrant } from "@/lib/connection/qdrant";
 import { prisma } from "@/prisma/db";
+import { PDFLoader } from "@langchain/community/document_loaders/fs/pdf";
+import { PuppeteerWebBaseLoader } from "@langchain/community/document_loaders/web/puppeteer";
+import { QdrantVectorStore } from "@langchain/qdrant";
 import { ChatSender } from "@prisma/client";
+import { getServerSession } from "next-auth";
+import { redirect } from "next/navigation";
 
 export const isCollectionExist = async () => {
   const session = await getServerSession(authOptions);
   if (!session || !session.user) redirect("/login");
 
-  const client = new QdrantClient({ host: "localhost", port: 6333 });
-  const res = await client.collectionExists(
+  const res = await clientQdrant.collectionExists(
     `chat-collection-${session.user?.id}`
   );
   if (res.exists) {
@@ -66,9 +65,10 @@ export const pdfIndexer = async (payload: Blob | string) => {
   const docs = await loader.load();
 
   const vectorStore = await QdrantVectorStore.fromDocuments(docs, embeddings, {
-    url: "http://localhost:6333",
+    client: clientQdrant,
     collectionName: `chat-collection-${session.user.id}`,
   });
+
   if (!vectorStore) {
     return {
       message: "something went wrong.",
