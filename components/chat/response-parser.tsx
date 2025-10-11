@@ -4,7 +4,7 @@ import React from "react";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 import rehypeHighlight from "rehype-highlight";
-import "highlight.js/styles/github.css"; // pick any theme
+// import "highlight.js/styles/github.css"; // pick any theme
 
 export default function AIResponse({ content }: { content: string }) {
   return (

@@ -5,11 +5,12 @@ import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { cn } from "@/lib/utils";
 import { FileText, Send } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { PdfUploader } from "./pdf-uploader";
 import { pdfRetrieval } from "@/data-access/retrieval";
 import AIResponse from "./response-parser";
 import { ChatHistory, ChatSender } from "@prisma/client";
+import { ThinkingDots } from "../ui/thinking-dots";
 
 export interface IIndexing {
   loading: boolean;
@@ -22,13 +23,6 @@ interface IProps {
 
 export function ChatInterface({ indexingExist, history }: IProps) {
   const [uploadedFile, setUploadedFile] = useState<File | null>(null);
-  // const [messages, setMessages] = useState<IMessage[]>([
-  //   {
-  //     id: (Date.now() + 1).toString(),
-  //     content: "inputValue",
-  //     sender: "user",
-  //   },
-  // ]);
   const [messages, setMessages] = useState<ChatHistory[]>(history);
   const [inputValue, setInputValue] = useState("");
   const [loading, setLoading] = useState<boolean>(false);
@@ -36,6 +30,8 @@ export function ChatInterface({ indexingExist, history }: IProps) {
     loading: false,
     success: indexingExist,
   });
+
+  const chatDiv = useRef<HTMLDivElement>(null);
 
   const handleSendMessage = async () => {
     if (!inputValue.trim()) return;
@@ -70,6 +66,10 @@ export function ChatInterface({ indexingExist, history }: IProps) {
     }
   };
 
+  useEffect(() => {
+    chatDiv.current?.scrollIntoView({ behavior: "smooth" });
+  }, [messages]);
+
   return (
     <div className="flex h-screen bg-background">
       {/* Left Panel - PDF Upload */}
@@ -99,7 +99,7 @@ export function ChatInterface({ indexingExist, history }: IProps) {
         <div className="flex-1 overflow-y-auto p-4 space-y-4">
           <>
             {indexing.loading ? (
-              <>Uploading file......</>
+              <ThinkingDots status="Uploading file" />
             ) : (
               <>
                 {messages.length === 0 ? (
@@ -128,6 +128,7 @@ export function ChatInterface({ indexingExist, history }: IProps) {
                         )}
                       >
                         <div
+                          ref={chatDiv}
                           className={cn(
                             "max-w-[80%] rounded-xl px-4 py-3 shadow-sm",
                             message.sender === ChatSender.USER
@@ -139,7 +140,7 @@ export function ChatInterface({ indexingExist, history }: IProps) {
                         </div>
                       </div>
                     ))}
-                    {loading && <>Thinking...</>}
+                    {loading && <ThinkingDots status="Thinking" />}
                   </>
                 )}
               </>
@@ -153,7 +154,7 @@ export function ChatInterface({ indexingExist, history }: IProps) {
             <Textarea
               value={inputValue}
               onChange={(e) => setInputValue(e.target.value)}
-              onKeyPress={handleKeyPress}
+              onKeyDown={handleKeyPress}
               placeholder={
                 uploadedFile
                   ? "Ask a question about your PDF..."
