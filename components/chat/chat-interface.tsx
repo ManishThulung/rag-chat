@@ -45,7 +45,7 @@ export function ChatInterface({ indexingExist, history }: IProps) {
         content: inputValue,
         sender: ChatSender.USER,
         createdAt: new Date(),
-        chatId: history[0].chatId,
+        chatId: history[0]?.chatId,
       },
     ]);
 
